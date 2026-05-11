@@ -1,0 +1,6 @@
+*.keystore binary
+*.jks binary
+*.pem binary
+*.key binary
+*.p12 binary
+*.pfx binary

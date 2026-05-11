@@ -9,17 +9,21 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+def keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty('storePassword', '')
+def keyPassword = System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty('keyPassword', '')
+def mapsApiKey = System.getenv("MAPS_API_KEY") ?: project.findProperty("MAPS_API_KEY") ?: "YOUR_API_KEY_HERE"
+
 android {
     namespace 'com.example.sampleapp'
     compileSdk 34
 
     signingConfigs {
         release {
-            if (keystorePropertiesFile.exists()) {
-                keyAlias keystoreProperties['keyAlias']
-                keyPassword keystoreProperties['keyPassword']
-                storeFile file(keystoreProperties['storeFile'])
-                storePassword keystoreProperties['storePassword']
+            if (keystorePropertiesFile.exists() || System.getenv("KEYSTORE_PASSWORD")) {
+                keyAlias keystoreProperties.getProperty('keyAlias', 'release')
+                keyPassword keyPassword
+                storeFile file(keystoreProperties.getProperty('storeFile', 'release.keystore'))
+                storePassword keystorePassword
             }
         }
     }
@@ -31,7 +35,7 @@ android {
         versionCode 1
         versionName "1.0"
 
-        manifestPlaceholders = [MAPS_API_KEY: project.findProperty("MAPS_API_KEY") ?: "YOUR_API_KEY_HERE"]
+        manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
     }
 
     buildTypes {
