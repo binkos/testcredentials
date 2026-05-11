@@ -11,7 +11,6 @@ if (keystorePropertiesFile.exists()) {
 
 def keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty('storePassword', '')
 def keyPassword = System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty('keyPassword', '')
-def mapsApiKey = System.getenv("MAPS_API_KEY") ?: project.findProperty("MAPS_API_KEY") ?: "YOUR_API_KEY_HERE"
 
 android {
     namespace 'com.example.sampleapp'
@@ -34,8 +33,32 @@ android {
         targetSdk 34
         versionCode 1
         versionName "1.0"
+    }
 
-        manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
+    flavorDimensions "environment"
+
+    productFlavors {
+        staging {
+            dimension "environment"
+            applicationIdSuffix ".staging"
+            versionNameSuffix "-staging"
+
+            def mapsApiKey = System.getenv("STAGE_MAPS_API_KEY") ?: project.findProperty("STAGE_MAPS_API_KEY") ?: "YOUR_STAGING_MAPS_KEY_HERE"
+            def baseUrl = System.getenv("STAGE_BASE_URL") ?: project.findProperty("STAGE_BASE_URL") ?: "https://staging-api.example.com"
+
+            manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
+            buildConfigField "String", "BASE_URL", "\"${baseUrl}\""
+        }
+
+        production {
+            dimension "environment"
+
+            def mapsApiKey = System.getenv("PROD_MAPS_API_KEY") ?: project.findProperty("PROD_MAPS_API_KEY") ?: "YOUR_PROD_MAPS_KEY_HERE"
+            def baseUrl = System.getenv("PROD_BASE_URL") ?: project.findProperty("PROD_BASE_URL") ?: "https://api.example.com"
+
+            manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
+            buildConfigField "String", "BASE_URL", "\"${baseUrl}\""
+        }
     }
 
     buildTypes {
@@ -44,6 +67,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {

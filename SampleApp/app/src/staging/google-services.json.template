@@ -1,0 +1,23 @@
+{
+  "project_info": {
+    "project_number": "STAGING_PROJECT_NUMBER",
+    "project_id": "STAGING_PROJECT_ID",
+    "storage_bucket": "STAGING_STORAGE_BUCKET"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "STAGING_APP_ID",
+        "android_client_info": {
+          "package_name": "com.example.sampleapp.staging"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "STAGING_FIREBASE_API_KEY"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

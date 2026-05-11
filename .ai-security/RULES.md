@@ -9,6 +9,7 @@
 - `local.properties` — local SDK paths and keys
 - `*.pem` / `*.key` / `*.p12` / `*.pfx` — cryptographic keys
 - Any file in a `secrets/` directory
+- `google-services.json` (except `*.template`) — Firebase config with API keys
 
 ## Forbidden Actions — NEVER:
 - Include secrets in commit messages, PR descriptions, code comments, or log output
@@ -29,3 +30,6 @@
 ## Project Context:
 - Android project (SampleApp) using Google Maps, Firebase, release signing
 - Secrets loaded from: environment variables (preferred) > gitignored local files > build config placeholders
+- Two product flavors: staging (applicationIdSuffix ".staging") and production
+- Each flavor has its own: Maps API key, Firebase config (google-services.json), and BASE_URL
+- Env vars: STAGE_MAPS_API_KEY, PROD_MAPS_API_KEY, STAGE_BASE_URL, PROD_BASE_URL, STAGE_FIREBASE_API_KEY, PROD_FIREBASE_API_KEY
