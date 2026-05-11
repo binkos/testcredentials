@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SampleApp</string>
+    <string name="map_not_ready">Map is not ready yet</string>
+    <string name="location_permission_denied">Location permission denied</string>
+</resources>
