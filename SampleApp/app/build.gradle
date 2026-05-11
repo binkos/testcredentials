@@ -12,11 +12,24 @@ if (keystorePropertiesFile.exists()) {
 def keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty('storePassword', '')
 def keyPassword = System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty('keyPassword', '')
 
+ext.resolveSecret = { String envKey, String propKey, String fallback = "PLACEHOLDER" ->
+    return System.getenv(envKey) ?: project.findProperty(propKey) ?: fallback
+}
+
 android {
     namespace 'com.example.sampleapp'
     compileSdk 34
 
     signingConfigs {
+        debug {
+            def debugStorePassword = resolveSecret("DEBUG_STORE_PASSWORD", "DEBUG_STORE_PASSWORD", "android")
+            def debugKeyPassword = resolveSecret("DEBUG_KEY_PASSWORD", "DEBUG_KEY_PASSWORD", "android")
+            def debugKeyAlias = resolveSecret("DEBUG_KEY_ALIAS", "DEBUG_KEY_ALIAS", "androiddebugkey")
+            storeFile file('debug.keystore')
+            storePassword debugStorePassword
+            keyAlias debugKeyAlias
+            keyPassword debugKeyPassword
+        }
         release {
             if (keystorePropertiesFile.exists() || System.getenv("KEYSTORE_PASSWORD")) {
                 keyAlias keystoreProperties.getProperty('keyAlias', 'release')
@@ -43,21 +56,93 @@ android {
             applicationIdSuffix ".staging"
             versionNameSuffix "-staging"
 
-            def mapsApiKey = System.getenv("STAGE_MAPS_API_KEY") ?: project.findProperty("STAGE_MAPS_API_KEY") ?: "YOUR_STAGING_MAPS_KEY_HERE"
-            def baseUrl = System.getenv("STAGE_BASE_URL") ?: project.findProperty("STAGE_BASE_URL") ?: "https://staging-api.example.com"
+            manifestPlaceholders = [
+                MAPS_API_KEY    : resolveSecret("STAGE_MAPS_API_KEY", "STAGE_MAPS_API_KEY"),
+                FACEBOOK_APP_ID : resolveSecret("STAGE_FACEBOOK_APP_ID", "STAGE_FACEBOOK_APP_ID"),
+            ]
 
-            manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
-            buildConfigField "String", "BASE_URL", "\"${baseUrl}\""
+            buildConfigField "String", "B2C_API_URL", "\"${resolveSecret("STAGE_B2C_API_URL", "STAGE_B2C_API_URL", "https://staging-api.example.com")}\""
+            buildConfigField "String", "B2C_SSE_URL", "\"${resolveSecret("STAGE_B2C_SSE_URL", "STAGE_B2C_SSE_URL", "https://staging-sse.example.com")}\""
+            buildConfigField "String", "B2C_SOCKET_URL", "\"${resolveSecret("STAGE_B2C_SOCKET_URL", "STAGE_B2C_SOCKET_URL", "wss://staging-socket.example.com")}\""
+            buildConfigField "String", "B2C_CALLS_SSE_URL", "\"${resolveSecret("STAGE_B2C_CALLS_SSE_URL", "STAGE_B2C_CALLS_SSE_URL", "https://staging-calls-sse.example.com")}\""
+            buildConfigField "String", "B2C_LIVE_STREAMING_SSE_URL", "\"${resolveSecret("STAGE_B2C_LIVE_STREAMING_SSE_URL", "STAGE_B2C_LIVE_STREAMING_SSE_URL", "https://staging-ls-sse.example.com")}\""
+            buildConfigField "String", "B2C_WEB_LOGIN_URL", "\"${resolveSecret("STAGE_B2C_WEB_LOGIN_URL", "STAGE_B2C_WEB_LOGIN_URL", "https://staging-login.example.com")}\""
+            buildConfigField "String", "B2C_INCIDENTS_URL", "\"${resolveSecret("STAGE_B2C_INCIDENTS_URL", "STAGE_B2C_INCIDENTS_URL", "https://staging-incidents.example.com")}\""
+            buildConfigField "String", "B2B_ROUTER_URL", "\"${resolveSecret("STAGE_B2B_ROUTER_URL", "STAGE_B2B_ROUTER_URL", "https://staging-b2b.example.com")}\""
+            buildConfigField "String", "WHITE_BIRD_URL", "\"${resolveSecret("STAGE_WHITE_BIRD_URL", "STAGE_WHITE_BIRD_URL", "https://staging-wb.example.com")}\""
+            buildConfigField "String", "WEB_AUTH_REDIRECT_URI", "\"${resolveSecret("STAGE_WEB_AUTH_REDIRECT_URI", "STAGE_WEB_AUTH_REDIRECT_URI", "https://staging-auth.example.com/callback")}\""
+            buildConfigField "String", "WEB_AUTH_REDIRECT_HOST", "\"${resolveSecret("STAGE_WEB_AUTH_REDIRECT_HOST", "STAGE_WEB_AUTH_REDIRECT_HOST", "staging-auth.example.com")}\""
+            buildConfigField "String", "B2B_DEEPLINK_DOMAIN", "\"${resolveSecret("STAGE_B2B_DEEPLINK_DOMAIN", "STAGE_B2B_DEEPLINK_DOMAIN", "staging-deeplink.example.com")}\""
+            buildConfigField "String", "DATA_SCHEME", "\"${resolveSecret("STAGE_DATA_SCHEME", "STAGE_DATA_SCHEME", "sampleapp")}\""
+            buildConfigField "String", "FILE_PROVIDER_AUTHORITY", "\"${resolveSecret("STAGE_FILE_PROVIDER_AUTHORITY", "STAGE_FILE_PROVIDER_AUTHORITY", "com.example.sampleapp.staging.fileprovider")}\""
+            buildConfigField "String", "DEEP_LINKS_URI_SCHEME", "\"${resolveSecret("STAGE_DEEP_LINKS_URI_SCHEME", "STAGE_DEEP_LINKS_URI_SCHEME", "sampleapp")}\""
+            buildConfigField "String", "APP_NAME_GLOBAL", "\"${resolveSecret("STAGE_APP_NAME_GLOBAL", "STAGE_APP_NAME_GLOBAL", "SampleApp")}\""
+            buildConfigField "String", "APPLICATION_ID_SUFFIX", "\".staging\""
+            buildConfigField "String", "BRANCH_DEFAULT_LINK_DOMAIN", "\"${resolveSecret("STAGE_BRANCH_DEFAULT_LINK_DOMAIN", "STAGE_BRANCH_DEFAULT_LINK_DOMAIN", "staging.app.link")}\""
+            buildConfigField "String", "BRANCH_DEPRECATED_DEFAULT_LINK_DOMAIN", "\"${resolveSecret("STAGE_BRANCH_DEPRECATED_LINK_DOMAIN", "STAGE_BRANCH_DEPRECATED_LINK_DOMAIN", "staging-legacy.app.link")}\""
+            buildConfigField "String", "BRANCH_ALTERNATE_LINK_DOMAIN", "\"${resolveSecret("STAGE_BRANCH_ALTERNATE_LINK_DOMAIN", "STAGE_BRANCH_ALTERNATE_LINK_DOMAIN", "staging-alt.app.link")}\""
+            buildConfigField "String", "BRANCH_TEST_MODE", "\"${resolveSecret("STAGE_BRANCH_TEST_MODE", "STAGE_BRANCH_TEST_MODE", "true")}\""
+            buildConfigField "String", "APPLICATION_ID", "\"com.example.sampleapp.staging\""
+            buildConfigField "String", "VERSION_MAJOR", "\"1\""
+            buildConfigField "String", "VERSION_MINOR", "\"0\""
+            buildConfigField "String", "GOOGLE_MAPS_ANDROID_API_KEY", "\"${resolveSecret("STAGE_MAPS_API_KEY", "STAGE_MAPS_API_KEY")}\""
+            buildConfigField "String", "FACEBOOK_APP_ID", "\"${resolveSecret("STAGE_FACEBOOK_APP_ID", "STAGE_FACEBOOK_APP_ID")}\""
+            buildConfigField "String", "FACEBOOK_CLIENT_TOKEN", "\"${resolveSecret("STAGE_FACEBOOK_CLIENT_TOKEN", "STAGE_FACEBOOK_CLIENT_TOKEN")}\""
+            buildConfigField "String", "BRANCH_KEY_LIVE", "\"${resolveSecret("STAGE_BRANCH_KEY_LIVE", "STAGE_BRANCH_KEY_LIVE")}\""
+            buildConfigField "String", "BRANCH_KEY_TEST", "\"${resolveSecret("STAGE_BRANCH_KEY_TEST", "STAGE_BRANCH_KEY_TEST")}\""
+            buildConfigField "String", "AMPLITUDE_API_KEY", "\"${resolveSecret("STAGE_AMPLITUDE_API_KEY", "STAGE_AMPLITUDE_API_KEY")}\""
+            buildConfigField "String", "APP_METRICA_API_KEY", "\"${resolveSecret("STAGE_APP_METRICA_API_KEY", "STAGE_APP_METRICA_API_KEY")}\""
+            buildConfigField "String", "APP_METRICA_POST_API_KEY", "\"${resolveSecret("STAGE_APP_METRICA_POST_API_KEY", "STAGE_APP_METRICA_POST_API_KEY")}\""
+            buildConfigField "String", "PUSHWOOSH_APP_ID", "\"${resolveSecret("STAGE_PUSHWOOSH_APP_ID", "STAGE_PUSHWOOSH_APP_ID")}\""
+            buildConfigField "String", "PUSHWOOSH_API_TOKEN", "\"${resolveSecret("STAGE_PUSHWOOSH_API_TOKEN", "STAGE_PUSHWOOSH_API_TOKEN")}\""
+            buildConfigField "String", "FCM_SENDER_ID", "\"${resolveSecret("STAGE_FCM_SENDER_ID", "STAGE_FCM_SENDER_ID")}\""
+            buildConfigField "String", "OAUTH_WEB_CLIENT_ID", "\"${resolveSecret("STAGE_OAUTH_WEB_CLIENT_ID", "STAGE_OAUTH_WEB_CLIENT_ID")}\""
         }
 
         production {
             dimension "environment"
 
-            def mapsApiKey = System.getenv("PROD_MAPS_API_KEY") ?: project.findProperty("PROD_MAPS_API_KEY") ?: "YOUR_PROD_MAPS_KEY_HERE"
-            def baseUrl = System.getenv("PROD_BASE_URL") ?: project.findProperty("PROD_BASE_URL") ?: "https://api.example.com"
+            manifestPlaceholders = [
+                MAPS_API_KEY    : resolveSecret("PROD_MAPS_API_KEY", "PROD_MAPS_API_KEY"),
+                FACEBOOK_APP_ID : resolveSecret("PROD_FACEBOOK_APP_ID", "PROD_FACEBOOK_APP_ID"),
+            ]
 
-            manifestPlaceholders = [MAPS_API_KEY: mapsApiKey]
-            buildConfigField "String", "BASE_URL", "\"${baseUrl}\""
+            buildConfigField "String", "B2C_API_URL", "\"${resolveSecret("PROD_B2C_API_URL", "PROD_B2C_API_URL", "https://api.example.com")}\""
+            buildConfigField "String", "B2C_SSE_URL", "\"${resolveSecret("PROD_B2C_SSE_URL", "PROD_B2C_SSE_URL", "https://sse.example.com")}\""
+            buildConfigField "String", "B2C_SOCKET_URL", "\"${resolveSecret("PROD_B2C_SOCKET_URL", "PROD_B2C_SOCKET_URL", "wss://socket.example.com")}\""
+            buildConfigField "String", "B2C_CALLS_SSE_URL", "\"${resolveSecret("PROD_B2C_CALLS_SSE_URL", "PROD_B2C_CALLS_SSE_URL", "https://calls-sse.example.com")}\""
+            buildConfigField "String", "B2C_LIVE_STREAMING_SSE_URL", "\"${resolveSecret("PROD_B2C_LIVE_STREAMING_SSE_URL", "PROD_B2C_LIVE_STREAMING_SSE_URL", "https://ls-sse.example.com")}\""
+            buildConfigField "String", "B2C_WEB_LOGIN_URL", "\"${resolveSecret("PROD_B2C_WEB_LOGIN_URL", "PROD_B2C_WEB_LOGIN_URL", "https://login.example.com")}\""
+            buildConfigField "String", "B2C_INCIDENTS_URL", "\"${resolveSecret("PROD_B2C_INCIDENTS_URL", "PROD_B2C_INCIDENTS_URL", "https://incidents.example.com")}\""
+            buildConfigField "String", "B2B_ROUTER_URL", "\"${resolveSecret("PROD_B2B_ROUTER_URL", "PROD_B2B_ROUTER_URL", "https://b2b.example.com")}\""
+            buildConfigField "String", "WHITE_BIRD_URL", "\"${resolveSecret("PROD_WHITE_BIRD_URL", "PROD_WHITE_BIRD_URL", "https://wb.example.com")}\""
+            buildConfigField "String", "WEB_AUTH_REDIRECT_URI", "\"${resolveSecret("PROD_WEB_AUTH_REDIRECT_URI", "PROD_WEB_AUTH_REDIRECT_URI", "https://auth.example.com/callback")}\""
+            buildConfigField "String", "WEB_AUTH_REDIRECT_HOST", "\"${resolveSecret("PROD_WEB_AUTH_REDIRECT_HOST", "PROD_WEB_AUTH_REDIRECT_HOST", "auth.example.com")}\""
+            buildConfigField "String", "B2B_DEEPLINK_DOMAIN", "\"${resolveSecret("PROD_B2B_DEEPLINK_DOMAIN", "PROD_B2B_DEEPLINK_DOMAIN", "deeplink.example.com")}\""
+            buildConfigField "String", "DATA_SCHEME", "\"${resolveSecret("PROD_DATA_SCHEME", "PROD_DATA_SCHEME", "sampleapp")}\""
+            buildConfigField "String", "FILE_PROVIDER_AUTHORITY", "\"${resolveSecret("PROD_FILE_PROVIDER_AUTHORITY", "PROD_FILE_PROVIDER_AUTHORITY", "com.example.sampleapp.fileprovider")}\""
+            buildConfigField "String", "DEEP_LINKS_URI_SCHEME", "\"${resolveSecret("PROD_DEEP_LINKS_URI_SCHEME", "PROD_DEEP_LINKS_URI_SCHEME", "sampleapp")}\""
+            buildConfigField "String", "APP_NAME_GLOBAL", "\"${resolveSecret("PROD_APP_NAME_GLOBAL", "PROD_APP_NAME_GLOBAL", "SampleApp")}\""
+            buildConfigField "String", "APPLICATION_ID_SUFFIX", "\"\""
+            buildConfigField "String", "BRANCH_DEFAULT_LINK_DOMAIN", "\"${resolveSecret("PROD_BRANCH_DEFAULT_LINK_DOMAIN", "PROD_BRANCH_DEFAULT_LINK_DOMAIN", "app.link")}\""
+            buildConfigField "String", "BRANCH_DEPRECATED_DEFAULT_LINK_DOMAIN", "\"${resolveSecret("PROD_BRANCH_DEPRECATED_LINK_DOMAIN", "PROD_BRANCH_DEPRECATED_LINK_DOMAIN", "legacy.app.link")}\""
+            buildConfigField "String", "BRANCH_ALTERNATE_LINK_DOMAIN", "\"${resolveSecret("PROD_BRANCH_ALTERNATE_LINK_DOMAIN", "PROD_BRANCH_ALTERNATE_LINK_DOMAIN", "alt.app.link")}\""
+            buildConfigField "String", "BRANCH_TEST_MODE", "\"${resolveSecret("PROD_BRANCH_TEST_MODE", "PROD_BRANCH_TEST_MODE", "false")}\""
+            buildConfigField "String", "APPLICATION_ID", "\"com.example.sampleapp\""
+            buildConfigField "String", "VERSION_MAJOR", "\"1\""
+            buildConfigField "String", "VERSION_MINOR", "\"0\""
+            buildConfigField "String", "GOOGLE_MAPS_ANDROID_API_KEY", "\"${resolveSecret("PROD_MAPS_API_KEY", "PROD_MAPS_API_KEY")}\""
+            buildConfigField "String", "FACEBOOK_APP_ID", "\"${resolveSecret("PROD_FACEBOOK_APP_ID", "PROD_FACEBOOK_APP_ID")}\""
+            buildConfigField "String", "FACEBOOK_CLIENT_TOKEN", "\"${resolveSecret("PROD_FACEBOOK_CLIENT_TOKEN", "PROD_FACEBOOK_CLIENT_TOKEN")}\""
+            buildConfigField "String", "BRANCH_KEY_LIVE", "\"${resolveSecret("PROD_BRANCH_KEY_LIVE", "PROD_BRANCH_KEY_LIVE")}\""
+            buildConfigField "String", "BRANCH_KEY_TEST", "\"${resolveSecret("PROD_BRANCH_KEY_TEST", "PROD_BRANCH_KEY_TEST")}\""
+            buildConfigField "String", "AMPLITUDE_API_KEY", "\"${resolveSecret("PROD_AMPLITUDE_API_KEY", "PROD_AMPLITUDE_API_KEY")}\""
+            buildConfigField "String", "APP_METRICA_API_KEY", "\"${resolveSecret("PROD_APP_METRICA_API_KEY", "PROD_APP_METRICA_API_KEY")}\""
+            buildConfigField "String", "APP_METRICA_POST_API_KEY", "\"${resolveSecret("PROD_APP_METRICA_POST_API_KEY", "PROD_APP_METRICA_POST_API_KEY")}\""
+            buildConfigField "String", "PUSHWOOSH_APP_ID", "\"${resolveSecret("PROD_PUSHWOOSH_APP_ID", "PROD_PUSHWOOSH_APP_ID")}\""
+            buildConfigField "String", "PUSHWOOSH_API_TOKEN", "\"${resolveSecret("PROD_PUSHWOOSH_API_TOKEN", "PROD_PUSHWOOSH_API_TOKEN")}\""
+            buildConfigField "String", "FCM_SENDER_ID", "\"${resolveSecret("PROD_FCM_SENDER_ID", "PROD_FCM_SENDER_ID")}\""
+            buildConfigField "String", "OAUTH_WEB_CLIENT_ID", "\"${resolveSecret("PROD_OAUTH_WEB_CLIENT_ID", "PROD_OAUTH_WEB_CLIENT_ID")}\""
         }
     }
 
@@ -66,6 +151,9 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.debug
         }
     }
 
