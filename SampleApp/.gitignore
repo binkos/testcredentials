@@ -28,3 +28,7 @@ app/build/
 
 $RECYCLE.BIN/
 Thumbs.db
+
+*.jks
+*.keystore
+keystore.properties
